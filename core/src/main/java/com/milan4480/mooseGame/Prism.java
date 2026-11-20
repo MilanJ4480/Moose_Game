@@ -27,7 +27,7 @@ public class Prism {
         modelBuilder = new ModelBuilder();
         Material material = new Material(new ColorAttribute(ColorAttribute.createDiffuse(colour)));
         //Material material = new Material(new TextureAttribute(TextureAttribute.createDiffuse(img)));
-        long bitmaskAttributes = VertexAttributes.Usage.Position | VertexAttributes.Usage.TextureCoordinates;
+        long bitmaskAttributes = VertexAttributes.Usage.Position | VertexAttributes.Usage.TextureCoordinates | VertexAttributes.Usage.Normal;
         model = modelBuilder.createBox(w,h,l, material, bitmaskAttributes);
 
 

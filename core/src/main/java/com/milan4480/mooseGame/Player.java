@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.g3d.*;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
 import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.math.collision.BoundingBox;
 import com.badlogic.gdx.physics.bullet.collision.ClosestRayResultCallback;
 import com.badlogic.gdx.physics.bullet.collision.Collision;
 import com.badlogic.gdx.physics.bullet.collision.btBoxShape;
@@ -24,11 +25,7 @@ public class Player {
     private btRigidBody.btRigidBodyConstructionInfo info;
     private btDynamicsWorld world;
     private btRigidBody body;
-
-    private Model model;
-    private ModelBuilder modelBuilder;
     private ModelInstance instance;
-    private Material material;
 
     private ClosestRayResultCallback rcb;
 
@@ -45,9 +42,7 @@ public class Player {
     private float h;
 
 
-    public Player(btDynamicsWorld world) {
-        w = 0.5f;
-        h = 1f;
+    public Player(Model model, btDynamicsWorld world) {
 
         p = new Vector3();
         v = new Vector3();
@@ -56,17 +51,14 @@ public class Player {
         ri = new Vector3();
         rf = new Vector3();
 
-        modelBuilder = new ModelBuilder();
-
-        material = new Material(new ColorAttribute(ColorAttribute.createDiffuse(Color.RED)));
-        long btA = VertexAttributes.Usage.Position | VertexAttributes.Usage.TextureCoordinates | VertexAttributes.Usage.Normal;
-        model = modelBuilder.createBox(w, h, w, material, btA);
-
         instance = new ModelInstance(model);
         instance.transform.setToTranslation(0, 5, 10);
 
+        BoundingBox box = new BoundingBox();
+        w = instance.calculateBoundingBox(box).getWidth();
+        h = instance.calculateBoundingBox(box).getHeight();
 
-        hitbox = new btBoxShape(new Vector3(w, h, w));
+        hitbox = new btBoxShape(new Vector3(w/2, h/2, w/2));
         info = new btRigidBody.btRigidBodyConstructionInfo(1f, null, hitbox, Vector3.Zero);
 
         body = new btRigidBody(info);
@@ -119,8 +111,8 @@ public class Player {
             body.getWorldTransform().getTranslation(ri);
             rf.set(ri);
 
-            ri.y -= w+0.25f;
-            rf.y -= w+0.51f;
+            ri.y -= h/2-0.25f;
+            rf.y -= h/2+0.1f;
 
             rcb.setCollisionObject(null);
             rcb.setClosestHitFraction(1f);
@@ -150,7 +142,5 @@ public class Player {
             info.dispose();
             hitbox.dispose();
             rcb.dispose();
-
-            model.dispose();
         }
     }

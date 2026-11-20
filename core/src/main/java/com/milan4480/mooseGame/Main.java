@@ -2,15 +2,15 @@ package com.milan4480.mooseGame;
 
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Net;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.*;
 import com.badlogic.gdx.graphics.g3d.*;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
-import com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute;
 import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight;
 import com.badlogic.gdx.graphics.g3d.environment.PointLight;
 import com.badlogic.gdx.graphics.g3d.utils.FirstPersonCameraController;
 import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.physics.bullet.Bullet;
 import com.badlogic.gdx.physics.bullet.collision.btCollisionDispatcher;
@@ -25,7 +25,6 @@ import com.esotericsoftware.kryonet.Server;
 
 import java.io.IOException;
 import java.util.HashMap;
-import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import static com.badlogic.gdx.Gdx.gl;
@@ -35,10 +34,15 @@ public class Main extends ApplicationAdapter {
 
     private ModelBatch batch;
 
+
+
     private PerspectiveCamera camera;
-    private FirstPersonCameraController controller;
 
     private Environment environment;
+
+    float yaw;
+    float pitch;
+    float sensitivity;
 
     //Bullet
     private btDefaultCollisionConfiguration collisionConfig;
@@ -46,14 +50,20 @@ public class Main extends ApplicationAdapter {
     private btDbvtBroadphase broadphase;
     private btSequentialImpulseConstraintSolver solver;
 
-    btDiscreteDynamicsWorld world;
+    private btDiscreteDynamicsWorld world;
 
     //Classes
     private Floor floor;
     private Player player;
     private Prism[] prisms;
+    private Crosshair crosshair;
 
     private Network network;
+
+    //Player
+    private ModelBuilder modelBuilder;
+    private Model playerModel;
+    private Material material;
 
     //Network
     private boolean host;
@@ -67,7 +77,6 @@ public class Main extends ApplicationAdapter {
 
     private ConcurrentLinkedQueue<Network.PlayerData> incoming = new ConcurrentLinkedQueue<>();
     private HashMap<Integer, Peer> peers = new HashMap<>();
-
 
     public Main(boolean host, String ip) {
         this.host = host;
@@ -98,10 +107,6 @@ public class Main extends ApplicationAdapter {
         camera.far = 1000;
         camera.update();
 
-        controller = new FirstPersonCameraController(camera);
-        Gdx.input.setInputProcessor(controller);
-        controller.update();
-
         environment = new Environment();
         environment.set(new ColorAttribute(ColorAttribute.AmbientLight, 0.4f, 0.4f, 0.4f, 1f));
         environment.add(new DirectionalLight().set(0.8f,0.8f,0.8f,-1f,-0.8f,-0.2f));
@@ -109,14 +114,24 @@ public class Main extends ApplicationAdapter {
 
         batch = new ModelBatch();
 
-        floor = new Floor(100,0,100, world);
-        player = new Player(world);
+        modelBuilder = new ModelBuilder();
+        material = new Material(new ColorAttribute(ColorAttribute.createDiffuse(Color.RED)));
+        long btA = VertexAttributes.Usage.Position | VertexAttributes.Usage.TextureCoordinates | VertexAttributes.Usage.Normal;
+        float pw = 1f;
+        float ph = 2f;
+        playerModel = modelBuilder.createBox(pw, ph, pw, material, btA);
 
-        prisms = new Prism[4];
+        crosshair = new Crosshair();
+        floor = new Floor(100,0,100, world);
+        player = new Player(playerModel, world);
+
+        prisms = new Prism[5];
         prisms[0] = new Prism(10, 0, 5, 2, 1, 2, Color.RED, world);
         prisms[1] = new Prism(10, 0, 10, 2, 2, 2, Color.GREEN, world);
         prisms[2] = new Prism(14, 0, 10, 2, 3, 2, Color.YELLOW, world);
         prisms[3] = new Prism(20, 2, 10, 2, 0.5f, 2, Color.BLUE, world);
+        prisms[4] = new Prism(25, 0, 10, 5, 3, 5, Color.ORANGE, world);
+
 
         if(host) {
             server = new Server();
@@ -161,6 +176,10 @@ public class Main extends ApplicationAdapter {
             Gdx.app.error("client", "connect failed", exception);
         }
 
+        yaw = 0f;
+        pitch = 0f;
+        sensitivity = 0.15f;
+
         state = new Network.PlayerData();
         sendTimer = 0f;
     }
@@ -170,12 +189,19 @@ public class Main extends ApplicationAdapter {
         camera.viewportWidth = width;
         camera.viewportHeight = height;
         camera.update();
-        controller.update();
+        crosshair.resizeCrosshair(width, height);
     }
 
     public void moveCamera() {
+        yaw -= Gdx.input.getDeltaX() * sensitivity;
+        pitch -= Gdx.input.getDeltaY() * sensitivity;
+        pitch = MathUtils.clamp(pitch, -89f, 89f);
+
         Vector3 pos = player.getPos();
         camera.position.set(pos.x, pos.y, pos.z);
+
+        camera.up.set(Vector3.Y);
+        camera.direction.set(0f, 0f, -1f).rotate(Vector3.X, pitch).rotate(Vector3.Y, yaw);
     }
 
     public void renderPrisms() {
@@ -195,7 +221,7 @@ public class Main extends ApplicationAdapter {
         while((data = incoming.poll()) != null) {
             Peer peer = peers.get(data.id);
             if(peer == null){
-                peer = new Peer(0.5f, 1f, 0.5f, world);
+                peer = new Peer(playerModel, world);
                 peers.put(data.id, peer);
             }
             peer.update(data.x, data.y, data.z);
@@ -217,17 +243,27 @@ public class Main extends ApplicationAdapter {
     public void render() {
         float delta = Gdx.graphics.getDeltaTime();
 
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
+            if(Gdx.graphics.isFullscreen()) {
+                Gdx.graphics.setWindowedMode(1280, 720);
+                Gdx.input.setCursorCatched(false);
+            }
+            else {
+                Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode());
+                Gdx.input.setCursorCatched(true);
+            }
+        }
+
         gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
         gl.glClearColor(0.1f,0.1f,0.1f,1.0f);
 
         player.update(delta, camera.direction);
-        moveCamera();
         updatePeers();
 
-        controller.update();
-        camera.update();
-
         world.stepSimulation(delta, 5, 1f / 60f);
+
+        moveCamera();
+        camera.update();
 
         sendTimer += delta;
         if(sendTimer >= 0.05f){
@@ -246,10 +282,13 @@ public class Main extends ApplicationAdapter {
         renderPrisms();
         renderPeers();
         batch.end();
+
+        crosshair.render();
     }
 
     @Override
     public void dispose() {
+        crosshair.dispose();
         floor.dispose();
         disposePrisms();
         disposePeers();

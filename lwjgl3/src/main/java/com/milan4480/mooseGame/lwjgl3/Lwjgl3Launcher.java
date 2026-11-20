@@ -8,7 +8,7 @@ import com.milan4480.mooseGame.Main;
 public class Lwjgl3Launcher {
     public static void main(String[] args) {
         boolean host = args.length > 0 && args[0].equals("host");
-        String ip = (args.length > 1) ? args[1] : "127.0.01";
+        String ip = (args.length > 1) ? args[1] : "127.0.0.1";
         if (StartupHelper.startNewJvmIfRequired()) return; // This handles macOS support and helps on Windows.
         createApplication(host, ip);
     }
