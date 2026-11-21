@@ -13,11 +13,13 @@ import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.physics.bullet.Bullet;
+import com.badlogic.gdx.physics.bullet.DebugDrawer;
 import com.badlogic.gdx.physics.bullet.collision.btCollisionDispatcher;
 import com.badlogic.gdx.physics.bullet.collision.btDbvtBroadphase;
 import com.badlogic.gdx.physics.bullet.collision.btDefaultCollisionConfiguration;
 import com.badlogic.gdx.physics.bullet.dynamics.btDiscreteDynamicsWorld;
 import com.badlogic.gdx.physics.bullet.dynamics.btSequentialImpulseConstraintSolver;
+import com.badlogic.gdx.physics.bullet.linearmath.btIDebugDraw;
 import com.esotericsoftware.kryonet.Client;
 import com.esotericsoftware.kryonet.Connection;
 import com.esotericsoftware.kryonet.Listener;
@@ -77,6 +79,15 @@ public class Main extends ApplicationAdapter {
 
     private ConcurrentLinkedQueue<Network.PlayerData> incoming = new ConcurrentLinkedQueue<>();
     private HashMap<Integer, Peer> peers = new HashMap<>();
+
+    //
+
+    private DebugDrawer debugDrawer;
+
+    private float normFOV;
+    private float scopeFOV;
+    private float speedFOV;
+
 
     public Main(boolean host, String ip) {
         this.host = host;
@@ -182,6 +193,14 @@ public class Main extends ApplicationAdapter {
 
         state = new Network.PlayerData();
         sendTimer = 0f;
+
+        debugDrawer = new DebugDrawer();
+        debugDrawer.setDebugMode(btIDebugDraw.DebugDrawModes.DBG_DrawWireframe);
+        world.setDebugDrawer(debugDrawer);
+
+        normFOV = 70f;
+        scopeFOV = 25f;
+        speedFOV = 10f;
     }
 
     @Override
@@ -254,6 +273,13 @@ public class Main extends ApplicationAdapter {
             }
         }
 
+        if(Gdx.input.isButtonPressed(Input.Buttons.RIGHT)) {
+            camera.fieldOfView = MathUtils.lerp(camera.fieldOfView, scopeFOV, speedFOV*delta);
+        }
+        else {
+            camera.fieldOfView = MathUtils.lerp(camera.fieldOfView, normFOV, speedFOV*delta);
+        }
+
         gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
         gl.glClearColor(0.1f,0.1f,0.1f,1.0f);
 
@@ -283,6 +309,10 @@ public class Main extends ApplicationAdapter {
         renderPeers();
         batch.end();
 
+        debugDrawer.begin(camera);
+        //world.debugDrawWorld();
+        debugDrawer.end();
+
         crosshair.render();
     }
 
@@ -299,6 +329,7 @@ public class Main extends ApplicationAdapter {
         dispatcher.dispose();
         collisionConfig.dispose();
         batch.dispose();
+        debugDrawer.dispose();
 
         client.stop();
         if (server !=null) server.stop();

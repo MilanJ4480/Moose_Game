@@ -46,7 +46,7 @@ public class Player {
 
         p = new Vector3();
         v = new Vector3();
-        s = 3;
+        s = 6;
         cameraPos = new Vector3();
         ri = new Vector3();
         rf = new Vector3();
@@ -66,6 +66,7 @@ public class Player {
         body.setActivationState(Collision.DISABLE_DEACTIVATION);
         body.setAngularVelocity(Vector3.Zero);
         body.setUserValue(0);
+        body.setFriction(0);
 
         this.world = world;
         world.addRigidBody(body);
