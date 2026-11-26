@@ -59,6 +59,7 @@ public class Main extends ApplicationAdapter {
     private Player player;
     private Prism[] prisms;
     private Crosshair crosshair;
+    private Dummy dummy;
 
     private Network network;
 
@@ -143,6 +144,7 @@ public class Main extends ApplicationAdapter {
         prisms[3] = new Prism(20, 2, 10, 2, 0.5f, 2, Color.BLUE, world);
         prisms[4] = new Prism(25, 0, 10, 5, 3, 5, Color.ORANGE, world);
 
+        dummy = new Dummy(world);
 
         if(host) {
             server = new Server();
@@ -195,7 +197,7 @@ public class Main extends ApplicationAdapter {
         sendTimer = 0f;
 
         debugDrawer = new DebugDrawer();
-        debugDrawer.setDebugMode(btIDebugDraw.DebugDrawModes.DBG_DrawWireframe);
+        //debugDrawer.setDebugMode(btIDebugDraw.DebugDrawModes.DBG_DrawWireframe);
         world.setDebugDrawer(debugDrawer);
 
         normFOV = 70f;
@@ -285,6 +287,7 @@ public class Main extends ApplicationAdapter {
 
         player.update(delta, camera.direction);
         updatePeers();
+        dummy.update(delta);
 
         world.stepSimulation(delta, 5, 1f / 60f);
 
@@ -307,10 +310,11 @@ public class Main extends ApplicationAdapter {
         player.render(batch, environment);
         renderPrisms();
         renderPeers();
+        dummy.render(batch, environment);
         batch.end();
 
         debugDrawer.begin(camera);
-        //world.debugDrawWorld();
+        world.debugDrawWorld();
         debugDrawer.end();
 
         crosshair.render();
@@ -322,6 +326,7 @@ public class Main extends ApplicationAdapter {
         floor.dispose();
         disposePrisms();
         disposePeers();
+        dummy.dispose();
 
         world.dispose();
         solver.dispose();
