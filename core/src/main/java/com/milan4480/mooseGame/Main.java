@@ -3,6 +3,7 @@ package com.milan4480.mooseGame;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.graphics.*;
 import com.badlogic.gdx.graphics.g3d.*;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
@@ -29,7 +30,7 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-import static com.badlogic.gdx.Gdx.gl;
+import static com.badlogic.gdx.Gdx.*;
 
 /** {@link com.badlogic.gdx.ApplicationListener} implementation shared by all platforms. */
 public class Main extends ApplicationAdapter {
@@ -39,12 +40,14 @@ public class Main extends ApplicationAdapter {
 
 
     private PerspectiveCamera camera;
+    private boolean thirdPerson;
 
     private Environment environment;
 
     float yaw;
     float pitch;
     float sensitivity;
+    float zoom;
 
     //Bullet
     private btDefaultCollisionConfiguration collisionConfig;
@@ -95,8 +98,25 @@ public class Main extends ApplicationAdapter {
         this.ip = ip;
     }
 
+
     @Override
     public void create() {
+
+        zoom = 2;
+        thirdPerson = false;
+
+        Gdx.input.setInputProcessor(new InputAdapter() {
+            @Override
+            public boolean scrolled(float amountX, float amountY) {
+                if(thirdPerson && zoom<20 && zoom>1) {
+                    zoom += amountY*0.4f;
+                    if(zoom>7) zoom = 6.9f;
+                    else if(zoom<1) zoom =1.1f;
+                }
+                return true;
+            }
+        });
+
 
         //Bullet----------
 
@@ -111,6 +131,7 @@ public class Main extends ApplicationAdapter {
         world.setGravity(new Vector3(0, -10f, 0));
 
         //----------------
+
 
 
         camera = new PerspectiveCamera(70, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
@@ -205,6 +226,7 @@ public class Main extends ApplicationAdapter {
         speedFOV = 10f;
     }
 
+
     @Override
     public void resize(int width, int height) {
         camera.viewportWidth = width;
@@ -213,16 +235,27 @@ public class Main extends ApplicationAdapter {
         crosshair.resizeCrosshair(width, height);
     }
 
+
+
     public void moveCamera() {
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F5)) thirdPerson = !thirdPerson;
+
         yaw -= Gdx.input.getDeltaX() * sensitivity;
         pitch -= Gdx.input.getDeltaY() * sensitivity;
         pitch = MathUtils.clamp(pitch, -89f, 89f);
 
         Vector3 pos = player.getPos();
+        camera.direction.set(0f, 0f, -1f).rotate(Vector3.X, pitch).rotate(Vector3.Y, yaw);
+
+        if(thirdPerson) {
+
+            pos.z -= zoom*camera.direction.z;
+            pos.x -= zoom*camera.direction.x;
+            pos.y -= zoom*camera.direction.y;
+        }
         camera.position.set(pos.x, pos.y, pos.z);
 
         camera.up.set(Vector3.Y);
-        camera.direction.set(0f, 0f, -1f).rotate(Vector3.X, pitch).rotate(Vector3.Y, yaw);
     }
 
     public void renderPrisms() {
@@ -264,6 +297,7 @@ public class Main extends ApplicationAdapter {
     public void render() {
         float delta = Gdx.graphics.getDeltaTime();
 
+
         if(Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
             if(Gdx.graphics.isFullscreen()) {
                 Gdx.graphics.setWindowedMode(1280, 720);
@@ -287,9 +321,9 @@ public class Main extends ApplicationAdapter {
 
         player.update(delta, camera.direction);
         updatePeers();
+        world.stepSimulation(delta, 5, 1f / 60f);
         dummy.update(delta);
 
-        world.stepSimulation(delta, 5, 1f / 60f);
 
         moveCamera();
         camera.update();
@@ -327,6 +361,8 @@ public class Main extends ApplicationAdapter {
         disposePrisms();
         disposePeers();
         dummy.dispose();
+        player.dispose();
+        playerModel.dispose();
 
         world.dispose();
         solver.dispose();

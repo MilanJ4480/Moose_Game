@@ -39,7 +39,7 @@ public class Player {
 
         p = new Vector3();
         v = new Vector3();
-        s = 4;
+        s = 3;
         cameraPos = new Vector3();
         ri = new Vector3();
         rf = new Vector3();
