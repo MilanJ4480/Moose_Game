@@ -108,7 +108,7 @@ public class Main extends ApplicationAdapter {
         Gdx.input.setInputProcessor(new InputAdapter() {
             @Override
             public boolean scrolled(float amountX, float amountY) {
-                if(thirdPerson && zoom<20 && zoom>1) {
+                if(thirdPerson) {
                     zoom += amountY*0.4f;
                     if(zoom>7) zoom = 6.9f;
                     else if(zoom<1) zoom =1.1f;
@@ -150,9 +150,9 @@ public class Main extends ApplicationAdapter {
         modelBuilder = new ModelBuilder();
         material = new Material(new ColorAttribute(ColorAttribute.createDiffuse(Color.RED)));
         long btA = VertexAttributes.Usage.Position | VertexAttributes.Usage.TextureCoordinates | VertexAttributes.Usage.Normal;
-        float pw = 1f;
-        float ph = 2f;
-        playerModel = modelBuilder.createBox(pw, ph, pw, material, btA);
+        float pw = 0.75f;
+        float ph = 2.75f;
+        playerModel = modelBuilder.createCapsule(pw/2, ph-pw, 16, material, btA);
 
         crosshair = new Crosshair();
         floor = new Floor(100,0,100, world);
@@ -178,14 +178,14 @@ public class Main extends ApplicationAdapter {
             }
             server.addListener(new Listener() {
                 public void connected(Connection c) {
-                    Gdx.app.log("server", "client connected" + c.getID());
+                    /*Gdx.app.log("server", "client connected" + c.getID());*/
                 }
                 public void received(Connection c, Object o) {
                     if (o instanceof Network.PlayerData) {
                         Network.PlayerData s = (Network.PlayerData) o;
                         s.id = c.getID();
                         server.sendToAllExceptUDP(c.getID(), s);
-                        Gdx.app.log("server", c.getID() + " at " + s.x + ", " + s.y + ", " + s.z);
+                        //Gdx.app.log("server", c.getID() + " at " + s.x + ", " + s.y + ", " + s.z);
                     }
                 }
             });
@@ -235,24 +235,34 @@ public class Main extends ApplicationAdapter {
         crosshair.resizeCrosshair(width, height);
     }
 
+    public void FOV(float delta) {
+        if(Gdx.input.isButtonPressed(Input.Buttons.RIGHT)) {
+            camera.fieldOfView = MathUtils.lerp(camera.fieldOfView, scopeFOV+player.getSpeed(), speedFOV*delta);
+        }
 
+        else {
+            camera.fieldOfView = MathUtils.lerp(camera.fieldOfView, normFOV+player.getSpeed(), speedFOV*delta);
+        }
+    }
 
-    public void moveCamera() {
+    public void moveCamera(float delta) {
         if(Gdx.input.isKeyJustPressed(Input.Keys.F5)) thirdPerson = !thirdPerson;
 
         yaw -= Gdx.input.getDeltaX() * sensitivity;
         pitch -= Gdx.input.getDeltaY() * sensitivity;
         pitch = MathUtils.clamp(pitch, -89f, 89f);
+        player.updateRotation(yaw);
 
         Vector3 pos = player.getPos();
         camera.direction.set(0f, 0f, -1f).rotate(Vector3.X, pitch).rotate(Vector3.Y, yaw);
 
         if(thirdPerson) {
-
             pos.z -= zoom*camera.direction.z;
             pos.x -= zoom*camera.direction.x;
             pos.y -= zoom*camera.direction.y;
         }
+        FOV(delta);
+
         camera.position.set(pos.x, pos.y, pos.z);
 
         camera.up.set(Vector3.Y);
@@ -297,7 +307,6 @@ public class Main extends ApplicationAdapter {
     public void render() {
         float delta = Gdx.graphics.getDeltaTime();
 
-
         if(Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
             if(Gdx.graphics.isFullscreen()) {
                 Gdx.graphics.setWindowedMode(1280, 720);
@@ -309,12 +318,6 @@ public class Main extends ApplicationAdapter {
             }
         }
 
-        if(Gdx.input.isButtonPressed(Input.Buttons.RIGHT)) {
-            camera.fieldOfView = MathUtils.lerp(camera.fieldOfView, scopeFOV, speedFOV*delta);
-        }
-        else {
-            camera.fieldOfView = MathUtils.lerp(camera.fieldOfView, normFOV, speedFOV*delta);
-        }
 
         gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
         gl.glClearColor(0.1f,0.1f,0.1f,1.0f);
@@ -325,7 +328,7 @@ public class Main extends ApplicationAdapter {
         dummy.update(delta);
 
 
-        moveCamera();
+        moveCamera(delta);
         camera.update();
 
         sendTimer += delta;
@@ -336,8 +339,8 @@ public class Main extends ApplicationAdapter {
             state.y = netV.y;
             state.z = netV.z;
             state.f = 0f;
+            if(client.isConnected()) client.sendUDP(state);
         }
-        if(client.isConnected()) client.sendUDP(state);
 
         batch.begin(camera);
         floor.render(batch, environment);

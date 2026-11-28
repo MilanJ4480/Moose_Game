@@ -1,17 +1,18 @@
 package com.milan4480.mooseGame;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.g3d.*;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.math.collision.BoundingBox;
-import com.badlogic.gdx.physics.bullet.collision.ClosestRayResultCallback;
-import com.badlogic.gdx.physics.bullet.collision.Collision;
-import com.badlogic.gdx.physics.bullet.collision.btBoxShape;
-import com.badlogic.gdx.physics.bullet.collision.btCollisionShape;
+import com.badlogic.gdx.physics.bullet.collision.*;
 import com.badlogic.gdx.physics.bullet.dynamics.btDynamicsWorld;
 import com.badlogic.gdx.physics.bullet.dynamics.btRigidBody;
 
+import static com.badlogic.gdx.Gdx.graphics;
 import static com.badlogic.gdx.Gdx.input;
+import static java.lang.Math.max;
+import static java.lang.Math.min;
 
 public class Player {
     private btCollisionShape hitbox;
@@ -27,19 +28,30 @@ public class Player {
     private Vector3 v;
     private Vector3 cameraPos;
     private Vector3 ri;
-    private Vector3 rf;;
+    private Vector3 rf;
 
     //Variables
     private float s;
+    private float sp;
+    private float sw;
+    private float sb;
     private float w;
     private float h;
+    private float yaw;
+    private float timer;
+    private float a;
+    private boolean jumping;
 
 
     public Player(Model model, btDynamicsWorld world) {
 
         p = new Vector3();
         v = new Vector3();
-        s = 3;
+        sp = 5f;
+        sw = 3f;
+        s = sw;
+        sb = sw * 0.6f;
+        a = 10f;
         cameraPos = new Vector3();
         ri = new Vector3();
         rf = new Vector3();
@@ -51,7 +63,7 @@ public class Player {
         w = instance.calculateBoundingBox(box).getWidth();
         h = instance.calculateBoundingBox(box).getHeight();
 
-        hitbox = new btBoxShape(new Vector3(w/2, h/2, w/2));
+        hitbox = new btCapsuleShape(w/2, h-w);
         info = new btRigidBody.btRigidBodyConstructionInfo(1f, null, hitbox, Vector3.Zero);
 
         body = new btRigidBody(info);
@@ -73,8 +85,19 @@ public class Player {
         return cameraPos;
     }
 
+    public float getSpeed() {
+        return s*6;
+    }
+
+    public void updateRotation(float yaw) {
+        this.yaw = yaw;
+    }
+
+
     public void move(Vector3 direction) {
+
         p.set(0, 0, 0);
+
         if (input.isKeyPressed(Input.Keys.W)) {
             p.x += direction.x;
             p.z += direction.z;
@@ -83,7 +106,7 @@ public class Player {
             p.x += direction.z;
             p.z -= direction.x;
         }
-        if (input.isKeyPressed(Input.Keys.S)) {
+        if (input.isKeyPressed(Input.Keys.S) && !input.isKeyPressed(Input.Keys.W)) {
             p.x -= direction.x;
             p.z -= direction.z;
         }
@@ -91,14 +114,24 @@ public class Player {
             p.x -= direction.z;
             p.z += direction.x;
         }
+        if(input.isKeyPressed(Input.Keys.S) && !jumping && !input.isKeyPressed(Input.Keys.W)) {
+            s = sb;
+        }
+        else if(s==sb) s=sw;
+        p.nor().scl(s);
 
-            p.nor().scl(s);
+        v.set(body.getLinearVelocity());
+        jump();
+        if(!jumping) speed(graphics.getDeltaTime());
+        v.set(p.x, v.y, p.z);
+        body.setLinearVelocity(v);
+        }
 
-            v.set(body.getLinearVelocity());
-            if (input.isKeyJustPressed(Input.Keys.SPACE)) jump();
-            v.set(p.x, v.y, p.z);
-            body.setLinearVelocity(v);
-
+        public void speed(float delta) {
+            if(Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT)) {
+                if (s < sp) s = min(s + a*delta, sp);
+            }
+            else if(s>sw) s = max(s - a*delta, sw);
         }
 
         public void rayTest() {
@@ -111,9 +144,11 @@ public class Player {
 
         public boolean rcbCheck() {
             if(rcb.hasHit()){
-                v.y = 6;
+                if(Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) v.y = 5;
+                jumping = false;
                 return true;
             }
+            jumping = true;
             return false;
         }
 
@@ -121,27 +156,27 @@ public class Player {
             body.getWorldTransform().getTranslation(ri);
             rf.set(ri);
 
-            ri.y -= h/2-0.25f;
-            rf.y -= h/2+0.1f;
+            ri.y -= h/2 - 0.25f;
+            rf.y -= h/2 + 0.1f;
 
             rayTest();
             if(!rcbCheck()) {
-                ri.x += 0.45f;
-                ri.z += 0.45f;
-                rf.x += 0.45f;
-                rf.z += 0.45f;
+                ri.x += w/2f;
+                ri.z += w/2f;
+                rf.x += w/2f;
+                rf.z += w/2f;
                 rayTest();
                 if(!rcbCheck()) {
-                    ri.x -= 0.9f;
-                    rf.x -= 0.9f;
+                    ri.x -= w;
+                    rf.x -= w;
                     rayTest();
                     if(!rcbCheck()) {
-                        ri.z -= 0.9f;
-                        rf.z -= 0.9f;
+                        ri.z -= w;
+                        rf.z -= w;
                         rayTest();
                         if(!rcbCheck()) {
-                            ri.x += 0.9f;
-                            rf.x += 0.9f;
+                            ri.x += w;
+                            rf.x += w;
                             rayTest();
                             rcbCheck();
                         }
@@ -156,6 +191,7 @@ public class Player {
 
         public void render (ModelBatch batch, Environment environment){
             body.getWorldTransform(instance.transform);
+            instance.transform.rotate(Vector3.Y, yaw);
             batch.render(instance, environment);
         }
 
