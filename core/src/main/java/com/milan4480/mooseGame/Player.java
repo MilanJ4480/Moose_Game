@@ -38,9 +38,14 @@ public class Player {
     private float w;
     private float h;
     private float yaw;
-    private float timer;
+    private float stamina;
+    private float maxStamina;
+    private float staminaRegen;
+    private float staminaDrain;
+    private float exhaustedStamina;
     private float a;
     private boolean jumping;
+    private boolean exhausted;
 
 
     public Player(Model model, btDynamicsWorld world) {
@@ -55,6 +60,13 @@ public class Player {
         cameraPos = new Vector3();
         ri = new Vector3();
         rf = new Vector3();
+
+        maxStamina = 100;
+        stamina = maxStamina;
+        staminaDrain = 10;
+        staminaRegen = staminaDrain/2;
+        exhaustedStamina = -20;
+        exhausted = false;
 
         instance = new ModelInstance(model);
         instance.transform.setToTranslation(0, 5, 10);
@@ -115,7 +127,7 @@ public class Player {
             p.z += direction.x;
         }
         if(input.isKeyPressed(Input.Keys.S) && !jumping && !input.isKeyPressed(Input.Keys.W)) {
-            s = sb;
+            s = sw;
         }
         else if(s==sb) s=sw;
         p.nor().scl(s);
@@ -128,10 +140,17 @@ public class Player {
         }
 
         public void speed(float delta) {
-            if(Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT)) {
-                if (s < sp) s = min(s + a*delta, sp);
+            if(Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT) && stamina>0 && input.isKeyPressed(Input.Keys.W) && !exhausted) {
+                s = min(s + a*delta, sp);
+                if(s == sp) {
+                    stamina = max(stamina - staminaDrain*delta, 0);
+                    if (stamina <= 0) exhausted = true;
+                }
             }
-            else if(s>sw) s = max(s - a*delta, sw);
+            else if(s>sw) s = max(s - a * delta, sw);
+            else if(s<sp-(sp-sw)/2) stamina = min(stamina + staminaRegen*delta, maxStamina);
+
+            if(exhausted && stamina >= 20) exhausted=false;
         }
 
         public void rayTest() {
@@ -144,7 +163,10 @@ public class Player {
 
         public boolean rcbCheck() {
             if(rcb.hasHit()){
-                if(Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) v.y = 5;
+                if(Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
+                    v.y = 5;
+                    stamina = max(stamina-staminaDrain, exhaustedStamina);
+                }
                 jumping = false;
                 return true;
             }
