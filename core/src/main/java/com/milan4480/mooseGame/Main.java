@@ -63,6 +63,7 @@ public class Main extends ApplicationAdapter {
     private Prism[] prisms;
     private Crosshair crosshair;
     private Dummy dummy;
+    private Firearm firearm;
 
     private Network network;
 
@@ -157,6 +158,7 @@ public class Main extends ApplicationAdapter {
         crosshair = new Crosshair();
         floor = new Floor(100,0,100, world);
         player = new Player(playerModel, world);
+        firearm = new Firearm(playerModel);
 
         prisms = new Prism[5];
         prisms[0] = new Prism(10, 0, 5, 2, 1, 2, Color.RED, world);
@@ -326,6 +328,7 @@ public class Main extends ApplicationAdapter {
         updatePeers();
         world.stepSimulation(delta, 5, 1f / 60f);
         dummy.update(delta);
+        firearm.update();
 
 
         moveCamera(delta);
@@ -343,11 +346,14 @@ public class Main extends ApplicationAdapter {
         }
 
         batch.begin(camera);
+
         floor.render(batch, environment);
         player.render(batch, environment);
         renderPrisms();
         renderPeers();
         dummy.render(batch, environment);
+        firearm.render(batch);
+
         batch.end();
 
         debugDrawer.begin(camera);
@@ -366,6 +372,7 @@ public class Main extends ApplicationAdapter {
         dummy.dispose();
         player.dispose();
         playerModel.dispose();
+        firearm.dispose();
 
         world.dispose();
         solver.dispose();

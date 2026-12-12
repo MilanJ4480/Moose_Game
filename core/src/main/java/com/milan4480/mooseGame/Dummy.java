@@ -132,9 +132,6 @@ public class Dummy {
         //instance.calculateTransforms();
 
         printNodes(instance.nodes, "");
-
-
-
     }
 
     public void addJoints() {
