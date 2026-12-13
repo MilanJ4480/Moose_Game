@@ -184,6 +184,8 @@ public class Main extends ApplicationAdapter {
     public void render() {
         float delta = Gdx.graphics.getDeltaTime();
 
+        network.update(delta, player.getPos());
+
         if(Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
             if(Gdx.graphics.isFullscreen()) {
                 Gdx.graphics.setWindowedMode(1280, 720);
