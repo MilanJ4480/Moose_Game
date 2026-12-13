@@ -25,7 +25,10 @@ public class Firearm {
     private Vector3 start;
     private Vector3 end;
 
-    private float bulletSpeed;
+    private float speed;
+    private float initialSpeed;
+    private float a;
+
     private boolean flying;
 
     private float distanceMultiplier;
@@ -47,7 +50,10 @@ public class Firearm {
 
         rcb = new ClosestRayResultCallback(start, end);
 
-        bulletSpeed = 1230;
+        initialSpeed = 850;
+        speed = 0;
+        a = -550;
+
         distanceMultiplier = 1;
         level = -0.15f;
     }
@@ -66,6 +72,7 @@ public class Firearm {
         rifle.transform.rotate(Vector3.X, pitch);
 
         if(input.isButtonJustPressed(Input.Buttons.LEFT)) {
+            speed = initialSpeed;
             rifle.transform.getTranslation(end);
             instance.transform.setToTranslation(end);
             direction.set(newDirection);
@@ -73,11 +80,13 @@ public class Firearm {
             flying = true;
         }
         if(flying) {
+            speed -= a*delta;
             start.set(end);
-            end.add(bulletSpeed * direction.x * delta, bulletSpeed * direction.y * delta, bulletSpeed * direction.z * delta);
+            end.add(speed * direction.x * delta, speed * direction.y * delta, speed * direction.z * delta);
             instance.transform.setToTranslation(end);
             hit(delta);
             instance.transform.scale(0.1f, 0.1f, 0.1f);
+            if(speed<=0) flying = false;
         }
 
     }
