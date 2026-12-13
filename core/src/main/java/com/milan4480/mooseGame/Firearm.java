@@ -1,13 +1,12 @@
 package com.milan4480.mooseGame;
 
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.graphics.g3d.Environment;
 import com.badlogic.gdx.graphics.g3d.Model;
 import com.badlogic.gdx.graphics.g3d.ModelBatch;
 import com.badlogic.gdx.graphics.g3d.ModelInstance;
 import com.badlogic.gdx.math.Vector3;
-import com.badlogic.gdx.math.collision.BoundingBox;
-import com.badlogic.gdx.physics.bullet.collision.Collision;
-import com.badlogic.gdx.physics.bullet.collision.btCapsuleShape;
+import com.badlogic.gdx.physics.bullet.collision.ClosestRayResultCallback;
 import com.badlogic.gdx.physics.bullet.collision.btCollisionShape;
 import com.badlogic.gdx.physics.bullet.dynamics.btDynamicsWorld;
 import com.badlogic.gdx.physics.bullet.dynamics.btRigidBody;
@@ -16,47 +15,90 @@ import static com.badlogic.gdx.Gdx.input;
 
 public class Firearm {
 
-    private btCollisionShape hitbox;
-    private btRigidBody.btRigidBodyConstructionInfo info;
-    private btDynamicsWorld world;
-    private btRigidBody body;
     private ModelInstance instance;
+    private ModelInstance rifle;
+    btDynamicsWorld world;
 
-    public Firearm(Model model) {
+    private ClosestRayResultCallback rcb;
+
+    private Vector3 direction;
+    private Vector3 start;
+    private Vector3 end;
+
+    private float bulletSpeed;
+    private boolean flying;
+
+    private float distanceMultiplier;
+    private float level;
+
+
+    public Firearm(Model model, Model rifleModel, btDynamicsWorld world) {
+
+        this.world = world;
 
         instance = new ModelInstance(model);
-        instance.transform.setToTranslation(0, 5, 10);
-        //BoundingBox box = new BoundingBox();
-        //float w = instance.calculateBoundingBox(box).getWidth();
-        //float h = instance.calculateBoundingBox(box).getHeight();
 
-        //hitbox = new btCapsuleShape(w/2, h-w);
-        //info = new btRigidBody.btRigidBodyConstructionInfo(1f, null, hitbox, Vector3.Zero);
+        rifle = new ModelInstance(rifleModel);
+        rifle.transform.setToTranslation(0, 0, 0);
 
-        //body = new btRigidBody(info);
-        //body.setWorldTransform(instance.transform);
-        //body.setActivationState(Collision.DISABLE_DEACTIVATION);
-        //body.setAngularVelocity(Vector3.Zero);
-        //body.setFriction(0);
+        direction = new Vector3();
+        start = new Vector3();
+        end = new Vector3();
+
+        rcb = new ClosestRayResultCallback(start, end);
+
+        bulletSpeed = 1230;
+        distanceMultiplier = 1;
+        level = -0.15f;
     }
 
-    public void shoot() {
-        instance.transform.setToTranslation(0, 1, 0);
+    public void rayTest() {
+        rcb.setCollisionObject(null);
+        rcb.setClosestHitFraction(1f);
+        rcb.setRayFromWorld(start);
+        rcb.setRayToWorld(end);
+        world.rayTest(start, end, rcb);
     }
 
-    public void update() {
-        instance.transform.translate(1, 0, 0);
-        if(input.isButtonJustPressed(Input.Buttons.LEFT)) shoot();
+    public void update(float delta, float pitch, float yaw, Vector3 playerPos, Vector3 newDirection) {
+        rifle.transform.setToTranslation(playerPos.x + newDirection.x * distanceMultiplier, playerPos.y + newDirection.y * distanceMultiplier + level, playerPos.z + newDirection.z * distanceMultiplier);
+        rifle.transform.rotate(Vector3.Y, yaw);
+        rifle.transform.rotate(Vector3.X, pitch);
+
+        if(input.isButtonJustPressed(Input.Buttons.LEFT)) {
+            rifle.transform.getTranslation(end);
+            instance.transform.setToTranslation(end);
+            direction.set(newDirection);
+            start.set(end);
+            flying = true;
+        }
+        if(flying) {
+            start.set(end);
+            end.add(bulletSpeed * direction.x * delta, bulletSpeed * direction.y * delta, bulletSpeed * direction.z * delta);
+            instance.transform.setToTranslation(end);
+            hit(delta);
+            instance.transform.scale(0.1f, 0.1f, 0.1f);
+        }
+
     }
 
-    public void render(ModelBatch batch) {
+    public void hit(float delta) {
+        rayTest();
+        if(rcb.hasHit()) {
+            Object target = rcb.getCollisionObject().userData;
+            if(target instanceof Hittable) {
+                ((Hittable) target).hit(direction, 4);
+                flying = false;
+            }
+        }
+    }
+
+    public void render(ModelBatch batch, Environment environment) {
         batch.render(instance);
+        batch.render(rifle, environment);
     }
 
     public void dispose() {
-        //world.removeRigidBody(body);
-        //body.dispose();
-        //info.dispose();
-        //hitbox.dispose();
+        rcb.dispose();
     }
 }

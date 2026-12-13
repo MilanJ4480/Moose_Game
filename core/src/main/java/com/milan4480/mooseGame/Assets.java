@@ -6,6 +6,7 @@ import net.mgsx.gltf.loaders.glb.GLBAssetLoader;
 import net.mgsx.gltf.scene3d.scene.SceneAsset;
 
 import static com.milan4480.mooseGame.AssetType.DUMMY;
+import static com.milan4480.mooseGame.AssetType.RIFLE;
 
 public class Assets {
 
@@ -23,6 +24,7 @@ public class Assets {
 
     private void load() {
         assets.load(DUMMY.path, SceneAsset.class);
+        assets.load(RIFLE.path, SceneAsset.class);
     }
 
     public Model getModel(AssetType type) {

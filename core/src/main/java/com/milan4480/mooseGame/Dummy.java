@@ -22,7 +22,7 @@ import net.mgsx.gltf.scene3d.scene.SceneAsset;
 
 import java.util.ArrayList;
 
-public class Dummy {
+public class Dummy implements Hittable {
 
     private btDynamicsWorld world;
 
@@ -65,6 +65,17 @@ public class Dummy {
     private btRigidBody normBody;
 
 
+    @Override
+    public void hit(Vector3 direction, float force) {
+        if(!ragdoll) {
+            ragdoll = true;
+            setRagdoll();
+            direction.x*=force;
+            direction.y*=force;
+            direction.z*=force;
+            push(direction);
+        }
+    }
 
     public Dummy(Model model , btDynamicsWorld world) {
         ragdoll = false;
@@ -116,19 +127,9 @@ public class Dummy {
             normRotation.add(new Quaternion(nodes.get(i).rotation));
         }
 
-        /*nodes.add(instance.getNode("Body"));
-        instance.calculateTransforms();
-        addBulletPhysics(1f,1f,nodes.get(nodes.size()-1), instance);*/
-
-        //addBulletPhysics(1f,1f,instance);
-
-
-
-        //armQNormal = new Quaternion(nodes.get(1).rotation);
-        //armQ = new Quaternion();
-        //instance.calculateTransforms();
-
         printNodes(instance.nodes, "");
+
+
     }
 
     public void addJoints() {
@@ -150,7 +151,6 @@ public class Dummy {
             Vector3 torsoPivot = limb.globalTransform.getTranslation(new Vector3()).sub(torsoCentre);
 
             btPoint2PointConstraint c = new btPoint2PointConstraint(bodies.get(i), torsoBody, limbPivot, torsoPivot);
-            //world.addConstraint(c, true);
             constraints.add(c);
         }
     }
@@ -166,6 +166,8 @@ public class Dummy {
         normBody.setAngularVelocity(Vector3.Zero);
         normBody.setFriction(friction);
         normBody.setWorldTransform(inst.transform);
+
+        normBody.userData = this;
 
         world.addRigidBody(normBody);
     }
@@ -196,6 +198,7 @@ public class Dummy {
             infos.add(new btRigidBody.btRigidBodyConstructionInfo(mass, null, shape, Vector3.Zero));
         }
         btRigidBody body = new btRigidBody(infos.get(infos.size()-1));
+        body.userData = this;
         if(mass==0) {
             body.setCollisionFlags(body.getCollisionFlags() | btCollisionObject.CollisionFlags.CF_KINEMATIC_OBJECT);
         }
@@ -205,12 +208,6 @@ public class Dummy {
 
 
         bodies.add(body);
-        /*if(mass==0) {
-            world.addRigidBody(body,2,0);
-        }
-        else {
-            world.addRigidBody(body);
-        }*/
     }
 
     public void disposeBulletPhysics() {
@@ -314,6 +311,12 @@ public class Dummy {
         normBody.setLinearVelocity(Vector3.Zero);
         normBody.setLinearVelocity(velocity);
         world.addRigidBody(normBody);
+    }
+
+    public void push(Vector3 direction) {
+        for (btRigidBody body : bodies) {
+            body.applyCentralImpulse(direction);
+        }
     }
 
     public void update(float delta) {

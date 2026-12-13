@@ -70,6 +70,9 @@ public class CameraManager {
     public float getYaw() {
         return yaw;
     }
+    public float getPitch() {
+        return pitch;
+    }
 
     public void FOV(float delta, float speed) {
         if(Gdx.input.isButtonPressed(Input.Buttons.RIGHT)) {

@@ -20,11 +20,13 @@ import com.badlogic.gdx.physics.bullet.collision.btDbvtBroadphase;
 import com.badlogic.gdx.physics.bullet.collision.btDefaultCollisionConfiguration;
 import com.badlogic.gdx.physics.bullet.dynamics.btDiscreteDynamicsWorld;
 import com.badlogic.gdx.physics.bullet.dynamics.btSequentialImpulseConstraintSolver;
+import net.mgsx.gltf.scene3d.scene.SceneAsset;
 
 import java.util.HashMap;
 
 import static com.badlogic.gdx.Gdx.*;
 import static com.milan4480.mooseGame.AssetType.DUMMY;
+import static com.milan4480.mooseGame.AssetType.RIFLE;
 
 /** {@link com.badlogic.gdx.ApplicationListener} implementation shared by all platforms. */
 public class Main extends ApplicationAdapter {
@@ -76,7 +78,6 @@ public class Main extends ApplicationAdapter {
         this.ip = ip;
     }
 
-
     @Override
     public void create() {
 
@@ -115,7 +116,7 @@ public class Main extends ApplicationAdapter {
         crosshair = new Crosshair();
         floor = new Floor(100,0,100, world);
         player = new Player(playerModel, world);
-        firearm = new Firearm(playerModel);
+        firearm = new Firearm(playerModel, assets.getModel(RIFLE), world);
 
         prisms = new Prism[5];
         prisms[0] = new Prism(10, 0, 5, 2, 1, 2, Color.RED, world);
@@ -205,9 +206,10 @@ public class Main extends ApplicationAdapter {
         updatePeers();
         world.stepSimulation(delta, 5, 1f / 60f);
         dummy.update(delta);
-        firearm.update();
-
         camera.move(delta, player.getSpeed(), player.getPos());
+
+        firearm.update(delta, camera.getPitch(), camera.getYaw(),player.getPos(), camera.getDirection());
+
         player.updateRotation(camera.getYaw());
 
         camera.update();
@@ -219,7 +221,7 @@ public class Main extends ApplicationAdapter {
         renderPrisms();
         renderPeers();
         dummy.render(batch, environment);
-        firearm.render(batch);
+        firearm.render(batch, environment);
 
         batch.end();
 
