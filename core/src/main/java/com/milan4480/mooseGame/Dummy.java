@@ -3,6 +3,7 @@ package com.milan4480.mooseGame;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.g3d.Environment;
+import com.badlogic.gdx.graphics.g3d.Model;
 import com.badlogic.gdx.graphics.g3d.ModelBatch;
 import com.badlogic.gdx.graphics.g3d.ModelInstance;
 import com.badlogic.gdx.graphics.g3d.model.Node;
@@ -22,8 +23,6 @@ import net.mgsx.gltf.scene3d.scene.SceneAsset;
 import java.util.ArrayList;
 
 public class Dummy {
-
-    private SceneAsset dumdum;
 
     private btDynamicsWorld world;
 
@@ -67,7 +66,7 @@ public class Dummy {
 
 
 
-    public Dummy(btDynamicsWorld world) {
+    public Dummy(Model model , btDynamicsWorld world) {
         ragdoll = false;
 
         nodes = new ArrayList();
@@ -94,9 +93,7 @@ public class Dummy {
 
         this.world = world;
 
-        dumdum = new GLBLoader().load(Gdx.files.internal("Dummy.glb"));
-
-        instance = new ModelInstance(dumdum.scene.model);
+        instance = new ModelInstance(model);
         instance.transform.setToTranslation(0, 20, 0);
 
         nodes.add(instance.getNode("head"));
@@ -348,6 +345,5 @@ public class Dummy {
     public void dispose(){
         disposeBulletPhysics();
         disposeNormBulletPhysics();
-        dumdum.dispose();
     }
 }
