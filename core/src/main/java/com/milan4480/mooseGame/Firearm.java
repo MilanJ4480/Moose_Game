@@ -10,6 +10,8 @@ import com.badlogic.gdx.physics.bullet.collision.ClosestRayResultCallback;
 import com.badlogic.gdx.physics.bullet.collision.btCollisionShape;
 import com.badlogic.gdx.physics.bullet.dynamics.btDynamicsWorld;
 import com.badlogic.gdx.physics.bullet.dynamics.btRigidBody;
+import net.mgsx.gltf.scene3d.scene.Scene;
+import net.mgsx.gltf.scene3d.scene.SceneAsset;
 
 import java.util.ArrayList;
 
@@ -17,22 +19,16 @@ import static com.badlogic.gdx.Gdx.input;
 
 public class Firearm {
 
-    //private ModelInstance instance;
-    private ModelInstance rifle;
+    //private ModelInstance rifle;
+    private Scene rifleScene;
     private Model model;
-    btDynamicsWorld world;
+    private btDynamicsWorld world;
 
     private ClosestRayResultCallback rcb;
 
-    //private Vector3 direction;
-    //private Vector3 start;
-    //private Vector3 end;
-
-    //private float speed;
     private float initialSpeed;
     private float a;
-
-    //private boolean flying;
+    private float k;
 
     private float distanceMultiplier;
     private float level;
@@ -48,31 +44,27 @@ public class Firearm {
     }
 
 
-    public Firearm(Model model, Model rifleModel, btDynamicsWorld world) {
-
+    public Firearm(Model model, SceneAsset rifleSceneAsset, btDynamicsWorld world, SceneRenderer sceneRenderer) {
         this.world = world;
 
         projectiles = new ArrayList<>();
 
-
         this.model = model;
-        //instance = new ModelInstance(model);
 
-        rifle = new ModelInstance(rifleModel);
-        rifle.transform.setToTranslation(0, 0, 0);
+        //rifle = new ModelInstance(rifleModel);
+        //rifle.transform.setToTranslation(0, 0, 0);
 
-        //direction = new Vector3();
-        //start = new Vector3();
-        //end = new Vector3();
+        rifleScene = new Scene(rifleSceneAsset.scene);
+        sceneRenderer.addScene(rifleScene);
 
         rcb = new ClosestRayResultCallback(Vector3.Zero, Vector3.Zero);
 
         initialSpeed = 850f;
-        //speed = 0;
         a = -250f;
+        k = 0.00076f;
 
-        distanceMultiplier = 1;
-        level = -0.15f;
+        distanceMultiplier = 0.25f;
+        level = -0.05f;
     }
 
     public void rayTest(Vector3 start, Vector3 end) {
@@ -93,7 +85,7 @@ public class Firearm {
         b.direction = new Vector3();
 
         b.speed = initialSpeed;
-        rifle.transform.getTranslation(b.end);
+        rifleScene.modelInstance.transform.getTranslation(b.end);
         b.instance.transform.setToTranslation(b.end);
         b.direction.set(newDirection);
         b.start.set(b.end);
@@ -102,29 +94,15 @@ public class Firearm {
     }
 
     public void update(float delta, float pitch, float yaw, Vector3 playerPos, Vector3 newDirection) {
-        rifle.transform.setToTranslation(playerPos.x + newDirection.x * distanceMultiplier, playerPos.y + newDirection.y * distanceMultiplier + level, playerPos.z + newDirection.z * distanceMultiplier);
-        rifle.transform.rotate(Vector3.Y, yaw);
-        rifle.transform.rotate(Vector3.X, pitch);
+        rifleScene.modelInstance.transform.setToTranslation(playerPos.x + newDirection.x * distanceMultiplier, playerPos.y + newDirection.y * distanceMultiplier + level, playerPos.z + newDirection.z * distanceMultiplier);
+        rifleScene.modelInstance.transform.rotate(Vector3.Y, yaw);
+        rifleScene.modelInstance.transform.rotate(Vector3.X, pitch);
+
+        System.out.println(projectiles.size());
 
         if(input.isButtonJustPressed(Input.Buttons.LEFT)) {
             addProjectile(newDirection);
-
-            /*speed = initialSpeed;
-            rifle.transform.getTranslation(end);
-            instance.transform.setToTranslation(end);
-            direction.set(newDirection);
-            start.set(end);
-            flying = true;*/
         }
-        /*if(flying) {
-            speed -= a*delta;
-            start.set(end);
-            end.add(speed * direction.x * delta, speed * direction.y * delta, speed * direction.z * delta);
-            instance.transform.setToTranslation(end);
-            hit(delta);
-            instance.transform.scale(0.1f, 0.1f, 0.1f);
-            if(speed<=0) flying = false;
-        }*/
 
         for(int i=projectiles.size()-1; i>-1; i--) {
             updateProjectile(projectiles.get(i), delta);
@@ -136,7 +114,7 @@ public class Firearm {
             Vector3 start = b.start;
             Vector3 end = b.end;
 
-            b.speed += a*delta;
+            b.speed -= k * b.speed * b.speed * delta;
             start.set(end);
             end.add(b.speed * direction.x * delta, b.speed * direction.y * delta, b.speed * direction.z * delta);
             b.instance.transform.setToTranslation(end);
@@ -162,7 +140,7 @@ public class Firearm {
         for(int i=0; i<projectiles.size(); i++) {
             batch.render(projectiles.get(i).instance);
         }
-        batch.render(rifle, environment);
+        //batch.render(rifle, environment);
     }
 
     public void dispose() {

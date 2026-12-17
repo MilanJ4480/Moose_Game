@@ -27,6 +27,10 @@ public class Assets {
         assets.load(RIFLE.path, SceneAsset.class);
     }
 
+    public SceneAsset getSceneAsset(AssetType type) {
+        return assets.get(type.path, SceneAsset.class);
+    }
+
     public Model getModel(AssetType type) {
         return assets.get(type.path, SceneAsset.class).scene.model;
     }

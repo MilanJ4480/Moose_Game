@@ -49,6 +49,7 @@ public class Floor {
 
         objLoader = new ObjLoader();
         model = objLoader.loadModel(Gdx.files.internal("map_test_3.obj"));
+        //model = objLoader.loadModel(Gdx.files.internal(("OBJTerrainetestv1.obj")));
 
         instance = new ModelInstance(floor);
         terrainInstance = new ModelInstance(model);
@@ -64,7 +65,7 @@ public class Floor {
         terrainHitbox = Bullet.obtainStaticNodeShape(model.nodes);
         terrainInfo = new btRigidBody.btRigidBodyConstructionInfo(0f, null, terrainHitbox, Vector3.Zero);
         terrainBody = new btRigidBody(terrainInfo);
-        terrainInstance.transform.setToTranslation(0, -10, 250);
+        terrainInstance.transform.setToTranslation(0, -5, 250);
         terrainBody.setWorldTransform(terrainInstance.transform);
 
         world.addRigidBody(terrainBody);

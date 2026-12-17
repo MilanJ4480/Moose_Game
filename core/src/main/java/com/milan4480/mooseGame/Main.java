@@ -37,6 +37,8 @@ public class Main extends ApplicationAdapter {
 
     private Environment environment;
 
+    private SceneRenderer sceneRenderer;
+
     //Bullet
     private btDefaultCollisionConfiguration collisionConfig;
     private btCollisionDispatcher dispatcher;
@@ -83,6 +85,7 @@ public class Main extends ApplicationAdapter {
 
         assets = new Assets();
         camera = new CameraManager();
+        sceneRenderer = new SceneRenderer(camera.getCamera());
 
         //Bullet----------
 
@@ -116,7 +119,7 @@ public class Main extends ApplicationAdapter {
         crosshair = new Crosshair();
         floor = new Floor(100,0,100, world);
         player = new Player(playerModel, world);
-        firearm = new Firearm(playerModel, assets.getModel(RIFLE), world);
+        firearm = new Firearm(playerModel, assets.getSceneAsset(RIFLE),world, sceneRenderer);
 
         prisms = new Prism[5];
         prisms[0] = new Prism(10, 0, 5, 2, 1, 2, Color.RED, world);
@@ -136,7 +139,6 @@ public class Main extends ApplicationAdapter {
         debugDrawer = new DebugDrawer();
         //debugDrawer.setDebugMode(btIDebugDraw.DebugDrawModes.DBG_DrawWireframe);
         world.setDebugDrawer(debugDrawer);
-
     }
 
 
@@ -213,6 +215,7 @@ public class Main extends ApplicationAdapter {
         player.updateRotation(camera.getYaw());
 
         camera.update();
+        sceneRenderer.render(delta);
 
         batch.begin(camera.getCamera());
 
@@ -229,7 +232,7 @@ public class Main extends ApplicationAdapter {
         world.debugDrawWorld();
         debugDrawer.end();
 
-        crosshair.render();
+        //crosshair.render();
     }
 
     @Override
@@ -252,6 +255,7 @@ public class Main extends ApplicationAdapter {
         debugDrawer.dispose();
 
         assets.dispose();
+        sceneRenderer.dispose();
 
         network.dispose();
     }
