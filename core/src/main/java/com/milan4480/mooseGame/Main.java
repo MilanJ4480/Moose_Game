@@ -37,7 +37,11 @@ public class Main extends ApplicationAdapter {
 
     private Environment environment;
 
+    private Assets assets;
+
     private SceneRenderer sceneRenderer;
+
+    private HUD hud;
 
     //Bullet
     private btDefaultCollisionConfiguration collisionConfig;
@@ -48,8 +52,6 @@ public class Main extends ApplicationAdapter {
     private btDiscreteDynamicsWorld world;
 
     //Classes
-    private Assets assets;
-
     private Floor floor;
     private Player player;
     private Prism[] prisms;
@@ -139,6 +141,8 @@ public class Main extends ApplicationAdapter {
         debugDrawer = new DebugDrawer();
         //debugDrawer.setDebugMode(btIDebugDraw.DebugDrawModes.DBG_DrawWireframe);
         world.setDebugDrawer(debugDrawer);
+
+        hud = new HUD(graphics.getWidth(), graphics.getHeight(), player.getMaxStamina());
     }
 
 
@@ -231,8 +235,9 @@ public class Main extends ApplicationAdapter {
         debugDrawer.begin(camera.getCamera());
         world.debugDrawWorld();
         debugDrawer.end();
+        hud.render(player.getStamina());
 
-        //crosshair.render();
+        crosshair.render();
     }
 
     @Override
@@ -256,6 +261,7 @@ public class Main extends ApplicationAdapter {
 
         assets.dispose();
         sceneRenderer.dispose();
+        hud.dispose();
 
         network.dispose();
     }

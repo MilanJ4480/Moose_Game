@@ -4,28 +4,46 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.Vector3;
 
 public class HUD {
 
-    SpriteBatch batch;
-    ShapeRenderer shapeRenderer;
+    private SpriteBatch batch;
+    private ShapeRenderer shapeRenderer;
 
-    OrthographicCamera camera;
+    private OrthographicCamera camera;
 
-    float staminaX;
-    float staminaY;
-    float staminaWidth;
-    float staminaHeight;
+    private float staminaX;
+    private float staminaY;
+    private float staminaWidth;
+    private float staminaHeight;
+    private float staminaBarX;
+    private float staminaBarY;
+    private float staminaBarWidth;
+    private float staminaBarHeight;
 
-    public HUD() {
+    private float maxStamina;
+
+    public HUD(float width, float height, float maxStamina) {
         camera = new OrthographicCamera();
         batch = new SpriteBatch();
         shapeRenderer = new ShapeRenderer();
 
-        staminaX = 0;
-        staminaY = 0;
-        staminaWidth=200;
-        staminaHeight=staminaWidth/10;
+        camera.setToOrtho(false, width, height);
+
+        float s = 16;
+
+        staminaX = s;
+        staminaY = s;
+        staminaWidth = staminaX*8;
+        staminaHeight = staminaWidth/2;
+
+        staminaBarX = staminaX+staminaX/2; //24
+        staminaBarY = staminaY+staminaY/2; //24
+        staminaBarWidth = staminaWidth-staminaX/2;
+        staminaBarHeight = staminaHeight-staminaY/2;
+
+        this.maxStamina = maxStamina;
 
         resize(camera.viewportWidth, camera.viewportHeight);
 
@@ -40,14 +58,18 @@ public class HUD {
         staminaY = 20;
     }
 
-    public void render() {
+    public void render(float stamina) {
         shapeRenderer.setProjectionMatrix(camera.combined);
+
+
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        shapeRenderer.setColor(Color.DARK_GRAY);
-        shapeRenderer.rect(0, 0, 1, 1);                  // (x, y) is the bottom-left corner
+        shapeRenderer.setColor(Color.GRAY);
+        shapeRenderer.rect(staminaX, staminaY, staminaWidth, staminaHeight);
         shapeRenderer.setColor(Color.ORANGE);
-        shapeRenderer.rect(1, 1, 1 * 1, 1);       // fill portion
+        shapeRenderer.rect(staminaBarX, staminaBarY, staminaBarWidth * (stamina/maxStamina), staminaBarHeight);
         shapeRenderer.end();
+
+
     }
 
     public void dispose() {

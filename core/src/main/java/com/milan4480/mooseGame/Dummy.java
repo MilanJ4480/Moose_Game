@@ -322,7 +322,7 @@ public class Dummy implements Hittable {
     public void update(float delta) {
         time+=delta;
 
-        if(Gdx.input.isKeyJustPressed(Input.Keys.R)) {
+        if(Gdx.input.isKeyJustPressed(Input.Keys.C)) {
             ragdoll = !ragdoll;
             if(ragdoll) setRagdoll();
             else setNorm();

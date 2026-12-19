@@ -105,6 +105,14 @@ public class Player {
         this.yaw = yaw;
     }
 
+    public float getStamina() {
+        return stamina;
+    }
+
+    public float getMaxStamina() {
+        return maxStamina;
+    }
+
 
     public void move(Vector3 direction) {
 
@@ -144,13 +152,18 @@ public class Player {
                 s = min(s + a*delta, sp);
                 if(s == sp) {
                     stamina = max(stamina - staminaDrain*delta, 0);
-                    if (stamina <= 0) exhausted = true;
+                    if (stamina <= 0) {
+                        exhausted = true;
+                    }
                 }
             }
             else if(s>sw) s = max(s - a * delta, sw);
             else if(s<sp-(sp-sw)/2) stamina = min(stamina + staminaRegen*delta, maxStamina);
 
             if(exhausted && stamina >= 20) exhausted=false;
+            if (stamina <= 0) {
+                stamina = 0;
+            }
         }
 
         public void rayTest() {
