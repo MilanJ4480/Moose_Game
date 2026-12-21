@@ -76,7 +76,6 @@ public class Main extends ApplicationAdapter {
 
     private DebugDrawer debugDrawer;
 
-
     public Main(boolean host, String ip) {
         this.host = host;
         this.ip = ip;
@@ -212,7 +211,7 @@ public class Main extends ApplicationAdapter {
         updatePeers();
         world.stepSimulation(delta, 5, 1f / 60f);
         dummy.update(delta);
-        camera.move(delta, player.getSpeed(), player.getPos());
+        camera.move(delta, firearm.getT(), player.getSpeed(), player.getPos());
 
         firearm.update(delta, camera.getPitch(), camera.getYaw(),player.getPos(), camera.getDirection());
 
@@ -237,7 +236,7 @@ public class Main extends ApplicationAdapter {
         debugDrawer.end();
         hud.render(player.getStamina());
 
-        crosshair.render();
+        //crosshair.render();
     }
 
     @Override

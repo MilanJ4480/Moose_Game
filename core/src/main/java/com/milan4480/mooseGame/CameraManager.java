@@ -19,6 +19,8 @@ public class CameraManager {
 
     private float yaw;
     private float pitch;
+    private float normSensitivity;
+    private float scopeSensitivity;
     private float sensitivity;
     private float zoom;
 
@@ -46,11 +48,13 @@ public class CameraManager {
 
         yaw = 0f;
         pitch = 0f;
-        sensitivity = 0.15f;
+        normSensitivity = 0.1f;
+        scopeSensitivity = 0.025f;
+        sensitivity = normSensitivity;
 
         normFOV = 70f;
         scopeFOV = 25f;
-        speedFOV = 10f;
+        speedFOV = 3.75f;
     }
 
     public void resize(int width, int height) {
@@ -74,18 +78,18 @@ public class CameraManager {
         return pitch;
     }
 
-    public void FOV(float delta, float speed) {
-        if(Gdx.input.isButtonPressed(Input.Buttons.RIGHT)) {
-            camera.fieldOfView = MathUtils.lerp(camera.fieldOfView, scopeFOV+speed, speedFOV*delta);
-        }
-
-        else {
-            camera.fieldOfView = MathUtils.lerp(camera.fieldOfView, normFOV+speed, speedFOV*delta);
-        }
+    public void FOV(float delta, float t, float speed) {
+        camera.fieldOfView = MathUtils.lerp(normFOV, scopeFOV, t) + speed;
     }
 
-    public void move(float delta, float speed, Vector3 playerPos) {
+    public void updateSensitivity(float t) {
+        sensitivity = MathUtils.lerp(normSensitivity, scopeSensitivity, t);
+    }
+
+    public void move(float delta, float t, float speed, Vector3 playerPos) {
         if(Gdx.input.isKeyJustPressed(Input.Keys.F5)) thirdPerson = !thirdPerson;
+
+        updateSensitivity(t);
 
         yaw -= Gdx.input.getDeltaX() * sensitivity;
         pitch -= Gdx.input.getDeltaY() * sensitivity;
@@ -100,7 +104,7 @@ public class CameraManager {
             pos.y -= zoom*camera.direction.y;
         }
 
-        FOV(delta, speed);
+        FOV(delta, t, speed);
 
         camera.position.set(pos.x, pos.y, pos.z);
 
